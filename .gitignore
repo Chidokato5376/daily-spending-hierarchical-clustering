@@ -24,3 +24,6 @@ Identifying_Daily_Spending_Behaviour_Patterns.pdf
 Thumbs.db
 .vscode/
 .claude/
+
+# Submission archive
+*.zip
