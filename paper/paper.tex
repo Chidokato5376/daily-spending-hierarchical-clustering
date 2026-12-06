@@ -13,6 +13,7 @@
 \author{\IEEEauthorblockN{Tuan Nguyen-Hoang}
 \IEEEauthorblockA{Faculty of Data Science and Artificial Intelligence\\
 College of Technology, National Economics University\\
+GitHub: \url{https://github.com/Chidokato5376/daily-spending-hierarchical-clustering}\\
 Email: 11247363@st.neu.edu.vn}}
 
 \maketitle
@@ -99,7 +100,7 @@ The full tree was built once, on all 277 active days and all five standardised f
 
 Additional robustness checks, reported together with the main results in Section~\ref{sec:robust}, re-cluster the data with average and complete linkage, with single linkage (included specifically because it is expected to disagree, owing to its well-documented tendency to ``chain'' together long, straggly groups rather than finding compact ones), with loan transactions added back into the Irregular category, and using $k$-means as an external cross-check against a different clustering family altogether.
 
-All analyses were implemented in Python, using SciPy~\cite{virtanen2020} for the hierarchical clustering, dendrogram and cophenetic correlation, and scikit-learn~\cite{pedregosa2011} for standardisation, $k$-means, the silhouette coefficient and the ARI. The data, code, and a README with step-by-step reproduction instructions are available at \url{https://github.com/Chidokato5376/daily-spending-hierarchical-clustering}; all bootstrap resampling is seeded so that every figure and table can be regenerated exactly.
+All analyses were implemented in Python, using SciPy~\cite{virtanen2020} for the hierarchical clustering, dendrogram and cophenetic correlation, and scikit-learn~\cite{pedregosa2011} for standardisation, $k$-means, the silhouette coefficient and the ARI. The data, code, and a README with step-by-step reproduction instructions accompany this paper; all bootstrap resampling is seeded so that every figure and table can be regenerated exactly.
 
 \begin{figure*}[!t]
 \centering
