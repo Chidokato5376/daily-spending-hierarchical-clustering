@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# LaTeX build files
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Course material and superseded drafts (kept locally, not published)
+final_individual_project*.pdf
+Identifying_Daily_Spending_Behaviour_Patterns.pdf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/

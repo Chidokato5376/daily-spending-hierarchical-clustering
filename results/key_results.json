@@ -1,0 +1,62 @@
+{
+  "audit": {
+    "expense_rows_raw": 938,
+    "dropped_zero_amount": 14,
+    "dropped_job_in_expenses": 5,
+    "expense_rows_clean": 919,
+    "income_rows": 349,
+    "exact_duplicate_rows_kept": 144,
+    "date_min": "2025-01-07",
+    "date_max": "2025-11-30"
+  },
+  "n_calendar_days": 328,
+  "n_active_days": 277,
+  "n_nospend_days": 51,
+  "linkage_method": "ward",
+  "k_final": 4,
+  "best_k_by_silhouette": 3,
+  "silhouette_k_final": 0.3862302194375529,
+  "cophenetic_correlation": 0.6805907891166798,
+  "robustness_ari": {
+    "80% bootstrap (mean ARI)": 0.7780053287997998,
+    "Average linkage vs Ward": 0.6654933274562775,
+    "Complete linkage vs Ward": 0.603875470710813,
+    "Single linkage vs Ward (chaining expected)": 0.13021293482901244,
+    "Loans added back vs excluded": 0.693271118076962,
+    "K-means (cross-check) vs Ward": 0.7040553777172768
+  },
+  "permutation_p_weekday": 0.47030593881223753,
+  "permutation_p_post_income": 0.7438512297540492,
+  "large_income_threshold_byn": 138.5,
+  "income_window_days": 2,
+  "clusters": {
+    "1": {
+      "name": "Light routine days",
+      "days": 78,
+      "pct_days": 23.8,
+      "pct_spend": 5.2,
+      "mean_spend": 7.9
+    },
+    "2": {
+      "name": "Leisure & social days",
+      "days": 106,
+      "pct_days": 32.3,
+      "pct_spend": 32.5,
+      "mean_spend": 36.5
+    },
+    "3": {
+      "name": "Busy errand days",
+      "days": 71,
+      "pct_days": 21.6,
+      "pct_spend": 22.8,
+      "mean_spend": 38.3
+    },
+    "4": {
+      "name": "Big-purchase days",
+      "days": 22,
+      "pct_days": 6.7,
+      "pct_spend": 39.5,
+      "mean_spend": 214.2
+    }
+  }
+}

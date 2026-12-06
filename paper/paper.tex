@@ -1,0 +1,229 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\title{Identifying Daily Spending Behaviour Patterns from Personal Transaction Records via Hierarchical Clustering}
+
+\author{\IEEEauthorblockN{Tuan Nguyen-Hoang}
+\IEEEauthorblockA{Faculty of Data Science and Artificial Intelligence\\
+College of Technology, National Economics University\\
+Email: 11247363@st.neu.edu.vn}}
+
+\maketitle
+
+\begin{abstract}
+Personal finance applications record detailed transaction histories, but a raw log of amounts and categories does not by itself reveal recurring patterns of behaviour. This paper asks whether a single individual's daily spending can be grouped into a small number of interpretable day types, and whether these types differ in their contribution to total spending and in their timing. Using eleven months of expense and income records (328 calendar days, 277 with consumption spending), five behavioural features are computed per day --- log-transformed total spend, transaction count, and the share of spend on essential, social, and irregular categories --- and grouped using agglomerative hierarchical clustering with Ward's linkage, visualised with a dendrogram. Four day types emerge: light routine days, leisure and social days, busy errand days, and big-purchase days. Big-purchase days make up only 6.7\% of calendar days but account for 39.5\% of consumption spending. Permutation tests find no consistent evidence that day type depends on weekday or on proximity to a large income payment. The clustering is validated through bootstrap resampling, comparison with alternative linkage methods, an external cross-check against $k$-means, and a sensitivity check on the loan-exclusion decision. The paper also reports the method's limitations, most notably that findings describe one individual over one year and do not generalise.
+\end{abstract}
+
+\begin{IEEEkeywords}
+personal finance analytics, hierarchical clustering, Ward linkage, dendrogram, behavioural segmentation, data visualisation
+\end{IEEEkeywords}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig0_data_profile.png}
+\caption{Data profile of the cleaned expense records. Public transport is the most frequent category (a) but moves little money, while a few rare categories --- Other, Loan given, Bought for myself --- move a large share of the total (b).}
+\label{fig:profile}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig1_data_overview.png}
+\caption{Transaction amounts are heavily right-skewed (left), and a handful of large, irregular purchases drive monthly totals well above the income line in some months (right), motivating both the log transform and the separate treatment of the Irregular spending group.}
+\label{fig:data}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig2_hclust_explained.png}
+\caption{Hierarchical clustering illustrated on a small, two-feature example. The tree (a) is built bottom-up by always merging the two closest clusters; cutting it at a chosen height (b) yields the final groups.}
+\label{fig:explain}
+\end{figure*}
+
+\section{Introduction, Related Work, and Research Questions}
+\label{sec:intro}
+
+Mobile banking and expense-tracking applications now give individuals a complete, timestamped record of their own spending. This level of detail creates an opportunity: rather than treating every day as equally worth monitoring, a person (or an application acting on their behalf) could learn the small number of \emph{kinds} of day that recur --- routine days, social days, and the rare day that drives a disproportionate share of spending --- and focus attention accordingly. The raw transaction log does not label these kinds of day; they must be discovered from the data.
+
+Unsupervised clustering is a natural tool for this discovery problem, because it groups similar observations without requiring predefined categories. Agglomerative hierarchical clustering, in particular, builds a complete tree of possible groupings by repeatedly merging the two closest clusters, using a linkage rule to define ``closest''. Ward's method~\cite{ward1963} merges whichever pair of clusters increases the total within-cluster variance the least, and is one of the most widely used linkage rules for this reason. Unlike partitional methods such as $k$-means, hierarchical clustering does not require the number of clusters to be fixed before the algorithm runs: the number of groups is chosen afterwards, by cutting the resulting tree (the \emph{dendrogram}) at a chosen height. The dendrogram also provides a built-in visualisation of the cluster structure at every level of granularity, which makes the grouping easy to inspect and explain.
+
+This paper treats one individual's daily spending history as a case study and asks two research questions:
+\begin{itemize}
+\item \textbf{RQ1.} What distinct types of daily spending behaviour can be identified from one individual's transaction history, based on spending amount, transaction frequency, and category mix?
+\item \textbf{RQ2.} How do these types differ in their share of total spending, and in their timing (weekday, proximity to a large income payment)?
+\end{itemize}
+
+The contribution is not a new clustering algorithm, but a carefully validated application of an established one to a small, single-subject dataset: a setting where overfitting and unstable clusters are a real risk, and where the choice of number of clusters and the robustness of the resulting groups must be demonstrated rather than assumed. The validity of a clustering solution is assessed here using the silhouette coefficient~\cite{rousseeuw1987}, which measures how well separated each observation is from neighbouring clusters, the cophenetic correlation coefficient~\cite{sokal1962}, which measures how faithfully a dendrogram represents the original pairwise distances, and the Adjusted Rand Index~\cite{hubert1985}, which measures agreement between two cluster assignments of the same data.
+
+\emph{Related work.} Cluster analysis has long been a standard tool for behavioural segmentation in marketing, where it is used to group customers with similar purchasing patterns~\cite{punj1983}, \cite{wedel2000}. Fine-grained transaction records have also been shown to carry information about the individual behind them: Gladstone \emph{et al.}~\cite{gladstone2019} found that spending patterns in bank transaction data partly predict personality traits. Research on the timing of spending relative to income motivates the second research question: Stephens~\cite{stephens2003} found that expenditure of some recipients rises in the days after a payment arrives, and Gelman \emph{et al.}~\cite{gelman2014} used data from a personal-finance application to measure how spending responds to the arrival of paychecks. These studies segment many customers or test timing effects across large samples; the present paper instead applies segmentation at the level of the day for a single person, and asks whether the resulting day types show a similar timing pattern.
+
+\section{Methodology}
+\label{sec:method}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_choose_k.png}
+\caption{Choosing the number of clusters: merge height (a), silhouette (b), and bootstrap stability (c) across candidate values of $K$. $K = 4$ is a close runner-up to the silhouette-optimal $K = 3$ and remains stable.}
+\label{fig:choosek}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig4_dendrogram_full.png}
+\caption{Dendrogram of all 277 active days, truncated to the top 40 merges for legibility and coloured by the final four-cluster cut.}
+\label{fig:dendro}
+\end{figure*}
+
+\subsection{Data and Preprocessing}
+\label{sec:data}
+
+The dataset is a personal expense and income log published on Kaggle (``Financial Transactions Dataset (Expenses \& Income)'', released under a CC0 public-domain licence)~\cite{kabseu2025}, covering a single individual over 328 calendar days (7 January to 30 November 2025) in a single currency. It contains no user identifier, so the unit of analysis throughout this paper is the \emph{calendar day}, not a customer. The expense file originally contained 938 rows; 14 rows with a recorded amount of zero and five rows labelled with the income-type category \texttt{Job} were removed, leaving 919 expense records, alongside 349 income records. Neither file contains missing values, and all amounts are in a single currency (BYN). Fig.~\ref{fig:profile} profiles the cleaned expenses: the categories that occur most often are not the ones that carry the money. Transaction categories were grouped into four behavioural groups: \emph{Essential} (food, public transport, taxi, health, university), \emph{Social} (cafe, leisure, gifts), \emph{Irregular} (other, personal purchases, clothes, fines), and \emph{Loan} (money lent to others). Loan transactions were excluded from the clustering features, since lending is a transfer rather than consumption and would otherwise dominate the feature values on the few days it occurs; this decision is revisited as a sensitivity check in Section~\ref{sec:robust}.
+
+For every calendar day with at least one qualifying expense, five features were computed: the natural logarithm of one plus the day's total spend (to reduce the influence of a small number of very large transactions), the number of transactions, and the share of the day's spend in each of the Essential, Social, and Irregular groups. Fig.~\ref{fig:data} shows why the log transform is needed: the top 5\% of transactions by size account for 63\% of all recorded expenses (57\% if loans are excluded), so a model built on raw amounts would be dominated by a handful of outlying purchases. Days with zero recorded spending (51 of 328, 15.5\%) were excluded from clustering, since a day with no transactions is trivially different from every other day and would artificially inflate measures of cluster separation; these days are reported separately. The remaining 277 active days were standardised to zero mean and unit variance before clustering, since Ward's method relies on Euclidean distance and is sensitive to the relative scale of the input features.
+
+\subsection{Hierarchical Clustering with Ward's Linkage}
+\label{sec:hclust}
+
+Hierarchical clustering addresses RQ1 by grouping days that look alike without requiring the number of groups to be fixed in advance. The algorithm starts by treating every day as its own cluster, then repeatedly merges the two closest clusters into one, using Ward's criterion: at each step, the pair of clusters is chosen whose merger produces the smallest possible increase in the total within-cluster sum of squared distances to each cluster's mean. This process continues until a single cluster containing all days remains, producing a binary tree (dendrogram) in which the height of each merge records how dissimilar the two merging groups were. Because the same input data always produces the same tree --- there are no randomly initialised centroids to restart from, unlike $k$-means --- the method is deterministic, and the stability analysis in Section~\ref{sec:choosek} concerns itself with robustness to resampling and to methodological choices rather than to randomness in the algorithm itself. A chosen number of clusters, $K$, is obtained after the fact by cutting the tree: removing the $K-1$ highest merges leaves $K$ disjoint groups. Fig.~\ref{fig:explain} illustrates the full procedure on a small, two-feature sample of 24 days.
+
+\subsection{Choosing the Number of Clusters and Validating the Result}
+\label{sec:choosek}
+
+The full tree was built once, on all 277 active days and all five standardised features, using Ward's linkage. It was then cut at $K = 2,\dots,8$ clusters and three complementary diagnostics were computed at each $K$: the \emph{merge height} at which the cut occurs (an elbow-style indicator: a sharp drop between $K$ and $K+1$ suggests a natural place to stop merging); the mean \emph{silhouette} coefficient~\cite{rousseeuw1987}; and a \emph{bootstrap stability} score, obtained by re-clustering 100 random subsamples of 80\% of the days (drawn without replacement, so strictly a subsampling variant of the bootstrap) and measuring the Adjusted Rand Index~\cite{hubert1985} (ARI; 1 indicates identical partitions, 0 indicates agreement no better than chance) between each resample's clustering and the full-data clustering. Fig.~\ref{fig:choosek} reports all three diagnostics. The silhouette coefficient peaks at $K = 3$ (0.442), but $K = 4$ (0.386) was selected as the working solution because it remains stable under resampling (mean ARI 0.778) and splits routine days into two behaviourally distinct subtypes without materially harming separation. The cophenetic correlation coefficient~\cite{sokal1962} between the dendrogram's implied distances and the original pairwise distances is 0.681, indicating that the tree represents the underlying structure moderately well but not perfectly --- a limitation discussed in Section~\ref{sec:discussion}.
+
+Additional robustness checks, reported together with the main results in Section~\ref{sec:robust}, re-cluster the data with average and complete linkage, with single linkage (included specifically because it is expected to disagree, owing to its well-documented tendency to ``chain'' together long, straggly groups rather than finding compact ones), with loan transactions added back into the Irregular category, and using $k$-means as an external cross-check against a different clustering family altogether.
+
+All analyses were implemented in Python, using SciPy~\cite{virtanen2020} for the hierarchical clustering, dendrogram and cophenetic correlation, and scikit-learn~\cite{pedregosa2011} for standardisation, $k$-means, the silhouette coefficient and the ARI. The data, code, and a README with step-by-step reproduction instructions accompany this paper; all bootstrap resampling is seeded so that every figure and table can be regenerated exactly.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig6_days_vs_spend.png}
+\caption{Big-purchase days are rare but disproportionately costly: 6.7\% of calendar days account for 39.5\% of consumption spending.}
+\label{fig:concentration}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig8_timing.png}
+\caption{Weekday profile of each day type (a) and the share of each type's days falling within two days after a large income payment (b). Neither association is statistically significant under a permutation test.}
+\label{fig:timing}
+\end{figure*}
+
+\subsection{Testing Weekday and Income-Timing Effects}
+\label{sec:timingmethod}
+
+To address the second part of RQ2, cluster membership was cross-tabulated against (i) the day of the week and (ii) an indicator for being on or within two days after a ``large income'' day, defined as a day on which recorded income is at or above the top quartile of all income days (138.5~BYN in this dataset). Because several of the four clusters contain relatively few days, the standard chi-square approximation may be unreliable; association was instead tested with a permutation test, comparing the observed chi-square statistic to its distribution under 5,000 random reshufflings of the comparison variable. To guard against the specific income threshold and window length driving the conclusion, the same test (with 2,000 reshufflings per setting) was repeated across a grid of four thresholds (100, 150, 200, and 300~BYN) and three window lengths (1, 2, and 3 days), reported in Section~\ref{sec:timing}.
+
+\section{Results and Visual Evidence}
+\label{sec:results}
+
+\subsection{Four Day Types (RQ1)}
+
+Cutting the tree at $K = 4$ produces the groups summarised in Table~\ref{tab:profiles} and shown structurally in Fig.~\ref{fig:dendro}, which displays the dendrogram (truncated to its top 40 merges for legibility) coloured by the final cut. Percentages of days below are shares of all 328 calendar days. \emph{Light routine days} (78 days, 23.8\%) involve one or two small essential purchases (1.6 transactions on average) and almost no social or irregular spending. \emph{Leisure and social days} (106 days, 32.3\%) are dominated by cafes, leisure activities, and gifts. \emph{Busy errand days} (71 days, 21.6\%) involve the most transactions per day (4.4 on average) and a mix of essential and social spending. \emph{Big-purchase days} (22 days, 6.7\%) are rare, dominated by irregular, non-recurring purchases, and by far the most expensive on average (214~BYN versus 8--38~BYN for the other three types).
+
+\begin{table}[!t]
+\centering
+\caption{Cluster profiles (277 active days; 51 additional no-spend days, 15.5\% of all 328 calendar days, are reported separately and were not clustered).}
+\label{tab:profiles}
+\begin{tabular}{lrrrr}
+\toprule
+Day type & Days & \% of cal.\ days & Mean / day & \% spend \\
+\midrule
+Light routine & 78 & 23.8\% & 8 BYN & 5.2\% \\
+Leisure \& social & 106 & 32.3\% & 37 BYN & 32.5\% \\
+Busy errand & 71 & 21.6\% & 38 BYN & 22.8\% \\
+Big-purchase & 22 & 6.7\% & 214 BYN & \textbf{39.5\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Validation and robustness checks for the $K = 4$ hierarchical solution.}
+\label{tab:validation}
+\begin{tabular}{lr}
+\toprule
+Check & Value \\
+\midrule
+Mean silhouette (share negative: 7.2\%) & 0.386 \\
+Cophenetic correlation & 0.681 \\
+80\% bootstrap stability (mean ARI) & 0.778 \\
+Average linkage vs.\ Ward (ARI) & 0.665 \\
+Complete linkage vs.\ Ward (ARI) & 0.604 \\
+Single linkage vs.\ Ward (ARI, chaining expected) & 0.130 \\
+Loans restored to features vs.\ excluded (ARI) & 0.693 \\
+$k$-means cross-check vs.\ Ward (ARI) & 0.704 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Concentration of Spending (RQ2, Part 1)}
+
+The clearest finding in response to RQ2 is the strong concentration of spending in the rarest cluster. As Fig.~\ref{fig:concentration} shows, big-purchase days make up only 6.7\% of calendar days yet account for 39.5\% of all consumption spending, more than any other single day type despite being the smallest group by far. Leisure and social days, although individually far cheaper, are frequent enough (32.3\% of days) to account for a similar overall share (32.5\%) through volume rather than size.
+
+\subsection{Timing: Weekday and Proximity to Income (RQ2, Part 2)}
+\label{sec:timing}
+
+Fig.~\ref{fig:timing} reports the weekday profile of each cluster and the share of each cluster's days that fall within the large-income window. Neither association is statistically significant under the permutation test: cluster membership versus weekday gives $p = 0.470$, and cluster membership versus the post-large-income indicator gives $p = 0.744$. Big-purchase days are nominally more common on Tuesdays and less common on weekends, but with only 22 days in this cluster the pattern is not distinguishable from noise. The sensitivity grid across 12 alternative threshold/window combinations for the income-timing test produced permutation $p$-values below 0.05 in only one of twelve cases (threshold 300~BYN, three-day window, $p = 0.021$, based on only 17 qualifying income days), a rate consistent with chance under repeated testing rather than a robust effect. The honest conclusion is an absence of consistent evidence for a timing effect, not proof that no such effect exists.
+
+\subsection{Validation and Robustness}
+\label{sec:robust}
+
+Table~\ref{tab:validation} summarises the validation checks. The mean silhouette coefficient for the final clustering is 0.386, with 7.2\% of days assigned a negative silhouette value, indicating moderate but not perfect separation. Bootstrap resampling shows the partition is reasonably stable (mean ARI 0.778 across 100 resamples of 80\% of the data). Re-clustering with average and complete linkage produces broadly similar, though not identical, partitions (ARI 0.665 and 0.604 respectively); re-clustering with single linkage produces a very different partition (ARI 0.130), which is expected given single linkage's known tendency to chain together elongated groups rather than find compact ones, and is not evidence against the Ward-linkage result. Restoring loan transactions to the Irregular category before clustering changes the partition moderately (ARI 0.693), indicating that this preprocessing decision does influence --- without overturning --- the four-cluster structure. Finally, clustering the same standardised features with $k$-means ($K = 4$) as an external cross-check against a different clustering family produces a partition in substantial agreement with the hierarchical solution (ARI 0.704).
+
+\section{Discussion and Conclusion}
+\label{sec:discussion}
+
+In answer to RQ1, a single individual's daily spending separates into four interpretable types --- light routine, leisure and social, busy errand, and big-purchase days --- identified using hierarchical clustering with Ward's linkage and validated through bootstrap resampling, comparison across linkage methods, a loan-exclusion sensitivity check, and an external cross-check against $k$-means. In answer to RQ2, these types are highly uneven in their contribution to total spending: the rarest type, big-purchase days, drives nearly 40\% of consumption spending from under 7\% of days, a concentration pattern that would be invisible from a simple daily average. No consistent evidence was found that day type depends on the day of the week or on proximity to a large income payment, a negative result that is itself informative: it suggests that, for this individual, large purchases are not reliably predictable from calendar position or pay timing alone, and would need to be flagged some other way (for example, by amount, at the point of the transaction itself) rather than anticipated from the calendar.
+
+The findings should be read with several limitations in mind. First and most importantly, the dataset describes one individual over eleven months; nothing here generalises to other people or other years. Second, because three of the five clustering features are category spending shares, the resulting clusters are, to a meaningful extent, a restatement of ``which category dominated the day'' rather than a discovery of unexpected structure; the technique's main added value lies in jointly capturing spend intensity, transaction frequency, and category mix, and in separating two distinct routine-day subtypes that a simple category label would not distinguish. Third, the cophenetic correlation of 0.681 indicates the dendrogram is an imperfect summary of the true distances between days, so individual merge heights should not be over-interpreted. Fourth, the big-purchase cluster contains only 22 days, limiting the statistical power of the timing tests for that group specifically. Finally, the dataset's exact cleaning history prior to its publication is not documented by its source.
+
+Future work could extend this analysis to multiple individuals to test whether the same four-type structure recurs across people, examine within-day transaction sequencing rather than daily aggregates, or combine the clustering result with a simple anomaly-detection rule to flag big-purchase days as they occur rather than only in retrospect. More broadly, this case study illustrates that a well-understood clustering technique, applied carefully and subjected to explicit validation, can produce defensible findings even on a small, single-subject dataset.
+
+\begin{thebibliography}{12}
+
+\bibitem{ward1963}
+J.~H. Ward, ``Hierarchical grouping to optimize an objective function,'' \emph{Journal of the American Statistical Association}, vol.~58, no.~301, pp.~236--244, 1963.
+
+\bibitem{rousseeuw1987}
+P.~J. Rousseeuw, ``Silhouettes: A graphical aid to the interpretation and validation of cluster analysis,'' \emph{Journal of Computational and Applied Mathematics}, vol.~20, pp.~53--65, 1987.
+
+\bibitem{sokal1962}
+R.~R. Sokal and F.~J. Rohlf, ``The comparison of dendrograms by objective methods,'' \emph{Taxon}, vol.~11, no.~2, pp.~33--40, 1962.
+
+\bibitem{hubert1985}
+L.~Hubert and P.~Arabie, ``Comparing partitions,'' \emph{Journal of Classification}, vol.~2, no.~1, pp.~193--218, 1985.
+
+\bibitem{punj1983}
+G.~Punj and D.~W. Stewart, ``Cluster analysis in marketing research: Review and suggestions for application,'' \emph{Journal of Marketing Research}, vol.~20, no.~2, pp.~134--148, 1983.
+
+\bibitem{wedel2000}
+M.~Wedel and W.~A. Kamakura, \emph{Market Segmentation: Conceptual and Methodological Foundations}, 2nd~ed. Boston, MA, USA: Kluwer Academic, 2000.
+
+\bibitem{gladstone2019}
+J.~J. Gladstone, S.~C. Matz, and A.~Lemaire, ``Can psychological traits be inferred from spending? Evidence from transaction data,'' \emph{Psychological Science}, vol.~30, no.~7, pp.~1087--1096, 2019.
+
+\bibitem{stephens2003}
+M.~Stephens~Jr., ```3rd of tha month': Do social security recipients smooth consumption between checks?'' \emph{American Economic Review}, vol.~93, no.~1, pp.~406--422, 2003.
+
+\bibitem{gelman2014}
+M.~Gelman, S.~Kariv, M.~D. Shapiro, D.~Silverman, and S.~Tadelis, ``Harnessing naturally occurring data to measure the response of spending to income,'' \emph{Science}, vol.~345, no.~6193, pp.~212--215, 2014.
+
+\bibitem{kabseu2025}
+Artem (Kaggle user \texttt{artemkabseu}), ``Financial Transactions Dataset (Expenses \& Income),'' Kaggle, version~4, Dec.~2025. [Online]. Available: \url{https://www.kaggle.com/datasets/artemkabseu/financial-transactions-dataset-expenses-and-income}
+
+\bibitem{virtanen2020}
+P.~Virtanen \emph{et al.}, ``SciPy 1.0: Fundamental algorithms for scientific computing in Python,'' \emph{Nature Methods}, vol.~17, pp.~261--272, 2020.
+
+\bibitem{pedregosa2011}
+F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{Journal of Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+
+\end{thebibliography}
+
+\end{document}

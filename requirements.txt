@@ -1,0 +1,8 @@
+# Tested with Python 3.12 and the versions below. Older minor versions are probably fine but were not tested.
+numpy>=2.0
+pandas>=2.2
+scipy>=1.13
+scikit-learn>=1.5
+matplotlib>=3.8
+# Only needed if you want to open the .ipynb:
+jupyterlab>=4.0

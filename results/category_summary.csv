@@ -1,0 +1,14 @@
+group,category,count,sum,median
+Loan,Loan given,11,2809.0,59.0
+Irregular,Other,22,2699.0,42.5
+Essential,Food,135,1538.0,5.0
+Social,Cafe,166,1424.0,5.0
+Social,Gifts,40,1277.0,16.5
+Irregular,Bought for myself,4,1273.0,67.5
+Social,Leisure,30,945.0,23.0
+Essential,Health,22,804.0,26.0
+Essential,Taxi,62,770.0,12.0
+Irregular,Clothes,3,548.0,161.0
+Essential,Public transport,413,514.0,1.0
+Essential,University,9,81.0,10.0
+Irregular,Fines,2,45.0,22.5
