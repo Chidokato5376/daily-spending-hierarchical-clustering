@@ -48,67 +48,67 @@
 
 % =========================================================================
 \setpart{Problem \& research questions}
-\begin{frame}{Which kinds of day recur, and which ones drive spending?}
+\begin{frame}{Which kinds of day repeat, and which ones cost the most?}
 \begin{columns}[T]
 \column{0.52\textwidth}
 \begin{beamercolorbox}[sep=8pt]{soft}
-\textbf{RQ1.} What distinct types of daily spending behaviour can be identified, based on spending amount, transaction frequency and category mix?
+\textbf{RQ1.} What types of spending day can we find, based on how much is spent, how many purchases are made, and on what?
 \end{beamercolorbox}
 \vspace{0.6em}
 \begin{beamercolorbox}[sep=8pt]{soft}
-\textbf{RQ2.} How do these types differ in their \textbf{share of total spending}, and in their \textbf{timing} (weekday, proximity to a large income payment)?
+\textbf{RQ2.} How much of total spending does each type account for, and does it depend on the \textbf{weekday} or on \textbf{payday}?
 \end{beamercolorbox}
 \column{0.44\textwidth}
 \small
 \begin{itemize}
-\item A transaction log records \emph{what} was bought, but does not label \emph{what kind of day} it was
-\item \textbf{Data:} one person's expense \& income log, Kaggle, 7 Jan -- 30 Nov 2025
-\item \textbf{Unit of analysis:} the \hl{calendar day} (no user ID)
-\item \textbf{Technique:} hierarchical clustering, Ward linkage (Family B)
+\item A spending log says \emph{what} was bought, not \emph{what kind of day} it was
+\item \textbf{Data:} one person's expenses \& income, 7 Jan -- 30 Nov 2025 (Kaggle)
+\item Each \hl{day} is one data point
+\item \textbf{Method:} hierarchical clustering (Family B)
 \end{itemize}
 \end{columns}
 \end{frame}
 
 % =========================================================================
 \setpart{\textbf{1} \;Data profiling \& preparation}
-\begin{frame}{Data profile: frequent categories are not the expensive ones}
+\begin{frame}{Data profile: the most frequent purchases are not the costly ones}
 {\centering\includegraphics[height=0.56\textheight]{fig0_data_profile.png}\par}
 \small
 \begin{itemize}
-\item Clean input: 0 missing values, 1 currency; 145 repeated rows kept (genuine, e.g.\ several 1 BYN bus fares a day)
-\item Public transport = 45\% of transactions but 4\% of money; ``Other'' = 2\% of transactions but 18\% of money
+\item The data is clean: no missing values, one currency (BYN)
+\item Bus fares are 45\% of purchases but only 4\% of the money; ``Other'' is 2\% of purchases but 18\% of the money
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Preparation: from 938 rows to five numbers per day}
+\begin{frame}{Preparation: turning purchases into a profile of each day}
 \centering
 \begin{tikzpicture}[
   box/.style={draw=navy,fill=softbg,rounded corners=3pt,align=center,minimum height=1.3cm,text width=2.3cm,font=\small},
   arr/.style={-{Stealth[length=2.5mm]},thick,navy}]
-\node[box] (a) {938\\expense rows};
-\node[box,right=0.35cm of a] (b) {919 kept\\{\scriptsize drop 14 zero-amount\\and 5 mislabelled}};
+\node[box] (a) {938\\purchases};
+\node[box,right=0.35cm of a] (b) {919 kept\\{\scriptsize 19 empty or\\mislabelled removed}};
 \node[box,right=0.35cm of b] (c) {4 groups\\{\scriptsize Essential, Social,\\Irregular, Loan}};
-\node[box,right=0.35cm of c] (d) {328 days\\{\scriptsize 51 no-spend days\\set aside}};
-\node[box,right=0.35cm of d,fill=accent!15,draw=accent] (e) {\textbf{277}\\\textbf{active days}\\{\scriptsize $\times$ 5 features}};
+\node[box,right=0.35cm of c] (d) {328 days\\{\scriptsize 51 days with\\no spending}};
+\node[box,right=0.35cm of d,fill=accent!15,draw=accent] (e) {\textbf{277}\\\textbf{spending days}};
 \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
 \end{tikzpicture}
 
 \vspace{1.0em}
 \begin{columns}[T]
 \column{0.48\textwidth}
-\small\textbf{The five features per day}
+\small\textbf{Each day is described by 5 numbers}
 \begin{enumerate}
-\item log(1 + total spend)
-\item number of transactions
-\item share spent on Essential
-\item share spent on Social
-\item share spent on Irregular
+\item how much was spent
+\item how many purchases
+\item \% spent on essentials
+\item \% spent on social activities
+\item \% spent on irregular items
 \end{enumerate}
 \column{0.48\textwidth}
-\small\textbf{Two deliberate choices}
+\small\textbf{Two choices}
 \begin{itemize}
-\item \textbf{Loans excluded}: lending is a transfer, not consumption (re-tested later)
-\item \textbf{Standardised} to mean 0, SD 1, because Ward uses Euclidean distance
+\item \textbf{Money lent to others is left out}: it is not spending
+\item All 5 numbers are put \textbf{on the same scale}, so none dominates
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -119,14 +119,14 @@
 {\centering\includegraphics[height=0.6\textheight]{fig1_data_overview.png}\par}
 \small
 \begin{itemize}
-\item Median purchase is \textbf{3 BYN}, yet the top 5\% of transactions make up \hl{63\%} of all spending $\Rightarrow$ use \textbf{log} of daily spend
-\item Big irregular purchases (red) create the monthly spikes $\Rightarrow$ keep \textbf{Irregular} as its own group
+\item Typical purchase: \textbf{3 BYN}; but the largest 5\% of purchases make up \hl{63\%} of all spending
+\item Big irregular purchases (red) cause the monthly spikes $\Rightarrow$ they get their own group
 \end{itemize}
 \end{frame}
 
 % =========================================================================
 \setpart{\textbf{3} \;Technique: diagram \& architecture}
-\begin{frame}{Analysis architecture: one technique, checked at every step}
+\begin{frame}{The workflow: one method, with a check at each step}
 \centering
 \begin{tikzpicture}[
   st/.style={draw=navy,fill=softbg,rounded corners=3pt,align=center,minimum height=1.35cm,text width=2.35cm,font=\small},
@@ -134,16 +134,16 @@
   chk/.style={draw=grey,dashed,rounded corners=3pt,align=center,text width=2.35cm,font=\scriptsize,minimum height=0.9cm},
   arr/.style={-{Stealth[length=2.5mm]},thick,navy},
   carr/.style={-{Stealth[length=2mm]},grey}]
-\node[st] (s1) {Daily features\\{\scriptsize 277 days $\times$ 5}};
-\node[core,right=0.4cm of s1] (s2) {\textbf{Ward tree}\\{\scriptsize merge the\\closest groups}};
-\node[core,right=0.4cm of s2] (s3) {\textbf{Cut at $K$}\\{\scriptsize $K$ = 4 day types}};
-\node[st,right=0.4cm of s3] (s4) {Profile types\\{\scriptsize spend, count, mix}};
-\node[st,right=0.4cm of s4] (s5) {Answer RQ2\\{\scriptsize share; timing tests}};
+\node[st] (s1) {277 days\\{\scriptsize 5 numbers each}};
+\node[core,right=0.4cm of s1] (s2) {\textbf{Build a tree}\\{\scriptsize join the most\\similar days}};
+\node[core,right=0.4cm of s2] (s3) {\textbf{Cut the tree}\\{\scriptsize into 4 day types}};
+\node[st,right=0.4cm of s3] (s4) {Describe\\each type};
+\node[st,right=0.4cm of s4] (s5) {Answer RQ2\\{\scriptsize share; timing}};
 \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4); \draw[arr] (s4)--(s5);
-\node[chk,below=0.55cm of s2] (c2) {cophenetic\\correlation};
-\node[chk,below=0.55cm of s3] (c3) {silhouette, elbow,\\subsample stability};
-\node[chk,below=0.55cm of s4] (c4) {other linkages,\\$k$-means, loans in};
-\node[chk,below=0.55cm of s5] (c5) {permutation tests,\\12-setting grid};
+\node[chk,below=0.55cm of s2] (c2) {does the tree\\fit the data?};
+\node[chk,below=0.55cm of s3] (c3) {how many types?};
+\node[chk,below=0.55cm of s4] (c4) {same types with\\other choices?};
+\node[chk,below=0.55cm of s5] (c5) {real pattern\\or chance?};
 \draw[carr] (s2)--(c2); \draw[carr] (s3)--(c3); \draw[carr] (s4)--(c4); \draw[carr] (s5)--(c5);
 \end{tikzpicture}
 
@@ -151,17 +151,17 @@
 \begin{columns}[T]
 \column{0.5\textwidth}
 \small
-\textbf{Why hierarchical clustering?}
+\textbf{Why this method?}
 \begin{itemize}
-\item No predefined labels $\Rightarrow$ unsupervised grouping
-\item Number of day types unknown $\Rightarrow$ the tree lets us compare every $K$
+\item No labels exist: the day types must be \emph{found}
+\item We do not know how many types there are: the tree shows every option
 \end{itemize}
 \column{0.46\textwidth}
 \small
-\textbf{Why Ward linkage?}
+\textbf{Ward's rule} \cite{ward}
 \begin{itemize}
-\item Merges the pair that \hl{adds the least within-group variance} $\Rightarrow$ compact, describable groups
-\item Deterministic: same data, same tree
+\item Always join the two groups that keep each group \hl{as alike as possible}
+\item Same data always gives the same tree
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -172,30 +172,30 @@
 \small
 \begin{columns}[T]
 \column{0.5\textwidth}
-\textbf{(a) Build:} every day starts as its own group; repeatedly merge the two \emph{closest} groups. \textbf{Merge height} = how different they were.
+\textbf{(a) Build:} each day starts alone; the two most similar groups are joined, again and again. The \textbf{height} of a join shows how different they were.
 \column{0.5\textwidth}
-\textbf{(b) Cut:} a horizontal line splits the tree; each branch it crosses becomes one group. Where to cut = how many groups ($K$).
+\textbf{(b) Cut:} a horizontal line splits the tree; each branch below it is one group. A lower line gives more groups.
 \end{columns}
 \end{frame}
 
 % =========================================================================
 \setpart{\textbf{4} \;Results, findings \& validation}
-\begin{frame}{Choosing $K$: four day types, nearly as separated as three}
+\begin{frame}{How many day types? Four}
 {\centering\includegraphics[height=0.5\textheight]{fig3_choose_k.png}\par}
 \small
 \begin{itemize}
-\item Silhouette \cite{rousseeuw} is highest at $K=3$ (0.44); $K=4$ is close (0.39)
-\item Re-clustering 100 random 80\% subsamples (ARI \cite{hubert}): 0.78 at $K=4$ $\Rightarrow$ stable
-\item $K=4$ splits routine days into two clearly different types $\Rightarrow$ more useful answer to RQ1
+\item 3 types are separated slightly better, 4 almost as well
+\item On random 80\% of the days, the 4 types come back largely the same
+\item 4 types split routine days into two clearly different kinds $\Rightarrow$ more useful
 \end{itemize}
 \end{frame}
 
-\begin{frame}{RQ1: the tree cut at $K = 4$ gives four groups of days}
+\begin{frame}{RQ1: cutting the tree gives four groups of days}
 {\centering\includegraphics[width=0.92\linewidth]{fig4_dendrogram_full.png}\par}
-\takeaway{The dendrogram is the technique's own output (top 40 merges shown). Cophenetic correlation 0.68 \cite{sokal}: it represents the true distances moderately well.}
+\takeaway{Each colour is one day type. The higher two branches join, the more different they are.}
 \end{frame}
 
-\begin{frame}{RQ1: four interpretable day types}
+\begin{frame}{RQ1: four easy-to-describe day types}
 \begin{columns}[c]
 \column{0.6\textwidth}
 \includegraphics[width=\linewidth]{fig5_cluster_profiles.png}
@@ -203,7 +203,7 @@
 \small
 \textcolor[HTML]{0072B2}{\textbf{C1 Light routine}} --- 1--2 small essential buys, 8 BYN\\[0.5em]
 \textcolor[HTML]{009E73}{\textbf{C2 Leisure \& social}} --- cafes, leisure, gifts\\[0.5em]
-\textcolor[HTML]{E69F00}{\textbf{C3 Busy errand}} --- most transactions (4.4/day), mostly essential\\[0.5em]
+\textcolor[HTML]{E69F00}{\textbf{C3 Busy errand}} --- many small essential buys (4.4/day)\\[0.5em]
 \textcolor[HTML]{D55E00}{\textbf{C4 Big-purchase}} --- rare, irregular items, \hl{214 BYN/day}
 \end{columns}
 \end{frame}
@@ -215,31 +215,31 @@
 \column{0.38\textwidth}
 \small
 \begin{itemize}
-\item Big-purchase days: \hl{6.7\%} of days, \hl{39.5\%} of consumption spending
-\item Leisure \& social days reach a similar share (32.5\%) through \textbf{volume}, not size
-\item Light routine days: 24\% of days, only 5\% of spending
+\item Big-purchase days: \hl{7\%} of days, \hl{40\%} of spending
+\item Leisure \& social days: also about a third of spending, because they are \textbf{frequent}
+\item Light routine days: a quarter of days, only 5\% of spending
 \end{itemize}
 \end{columns}
 \vspace{0.3em}
 \takeaway{To control spending, watch the few big-purchase days, not the daily average.}
 \end{frame}
 
-\begin{frame}{RQ2: no consistent link to weekday or pay timing}
+\begin{frame}{RQ2: no clear link to weekday or payday}
 {\centering\includegraphics[height=0.6\textheight]{fig8_timing.png}\par}
 \small
 \begin{itemize}
-\item Permutation tests (5,000 shuffles): weekday $p = 0.47$, after large income $p = 0.74$
-\item 12 alternative income thresholds/windows: only 1 below 0.05 --- consistent with chance
+\item The small differences between days of the week could easily be chance
+\item The same holds for the days right after a big income, whatever ``big'' is taken to mean
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Validation: are the day types trustworthy?}
+\begin{frame}{Can we trust the four day types?}
 {\centering\includegraphics[height=0.56\textheight]{fig9_validation.png}\par}
 \small
 \begin{itemize}
-\item Separation is \textbf{moderate}: mean silhouette 0.39, 7\% of days negative
-\item Groups are \textbf{stable}: subsamples, average/complete linkage, loans added back and $k$-means all agree (ARI 0.60--0.78)
-\item Single linkage disagrees (0.13), as expected: it ``chains'' groups together
+\item Most days fit their own group better than any other group
+\item Changing the data or the method gives \textbf{largely the same groups}
+\item Only ``single linkage'' differs, a rule known to give long, chain-like groups
 \end{itemize}
 \end{frame}
 
@@ -248,25 +248,25 @@
 \begin{frame}{Conclusion and limitations}
 \begin{columns}[T]
 \column{0.48\textwidth}
-\textbf{What the evidence shows}
+\textbf{What we found}
 \small
 \begin{itemize}
 \item \textbf{RQ1:} four day types --- light routine, leisure \& social, busy errand, big-purchase
-\item \textbf{RQ2:} spending is highly concentrated: 7\% of days $\rightarrow$ 40\% of spending
-\item No consistent weekday or pay-timing effect $\Rightarrow$ flag big purchases by \emph{amount}, not by calendar
+\item \textbf{RQ2:} 7\% of days $\rightarrow$ 40\% of spending
+\item Big purchases do not follow the calendar $\Rightarrow$ flag them by \emph{amount} when they happen
 \end{itemize}
 \column{0.48\textwidth}
-\textbf{What it does \emph{not} show}
+\textbf{What we cannot claim}
 \small
 \begin{itemize}
-\item \textbf{One person, one year}: no generalisation
-\item 3 of 5 features are category shares $\Rightarrow$ clusters partly restate the dominant category
-\item Moderate separation; cophenetic 0.68
-\item Only 22 big-purchase days $\Rightarrow$ low power for timing tests
+\item \textbf{One person, one year}: the results do not apply to other people
+\item The types partly reflect which category dominated each day
+\item Groups are clear but not sharply separated
+\item Only 22 big-purchase days to test timing
 \end{itemize}
 \end{columns}
 \vspace{0.6em}
-\takeaway{\textbf{Next:} more individuals; within-day sequences; flag big-purchase days as they happen.}
+\takeaway{\textbf{Next:} more people; the order of purchases within a day; flag big-purchase days as they happen.}
 \end{frame}
 
 \setpart{}

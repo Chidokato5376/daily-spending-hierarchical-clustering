@@ -368,27 +368,27 @@ ksel.round(3).to_csv(RES / "k_selection.csv")
 ksel.round(3)
 
 # %%
-fig, ax = plt.subplots(1, 3, figsize=(14, 3.9))
+fig, ax = plt.subplots(1, 3, figsize=(12, 3.7))
 ks = ksel.index
 ax[0].plot(ks, ksel.merge_height, marker="o", color="#333")
 ax[0].set_ylim(0, ksel.merge_height.max() * 1.08)
-ax[0].set_title("(a) Elbow: merge height")
-ax[0].set_ylabel("Distance of the cut")
+ax[0].set_title("(a) Merge height (elbow)")
+ax[0].set_ylabel("Merge height")
 ax[1].plot(ks, ksel.silhouette, marker="o", color="#0072B2")
 ax[1].set_ylim(0, 0.6)
-ax[1].set_title("(b) Silhouette: separation")
-ax[1].set_ylabel("Mean silhouette")
+ax[1].set_title("(b) Separation of groups")
+ax[1].set_ylabel("Mean silhouette (higher = better)")
 ax[2].plot(ks, ksel.bootstrap_ari, marker="o", color="#009E73")
 ax[2].set_ylim(0, 1.05)
-ax[2].set_title("(c) Stability (bootstrap ARI)")
-ax[2].set_ylabel("Agreement with full-data clustering")
+ax[2].set_title("(c) Stability on 80% of days")
+ax[2].set_ylabel("Agreement (1 = identical)")
 for a in ax:
-    a.set_xlabel("Number of clusters K")
+    a.set_xlabel("Number of day types K")
     a.axvline(K_FINAL, color="#999", ls=":", lw=1.5)
     a.text(K_FINAL + 0.08, a.get_ylim()[1] * 0.96, f"K = {K_FINAL}", color="#555", fontsize=9, va="top")
 best_k = int(ksel.silhouette.idxmax())
-fig.suptitle(f"Choosing K: silhouette peaks at K = {best_k}; K = {K_FINAL} is nearly as good, stays stable, "
-             f"and splits routine days further", x=0.01, ha="left", fontsize=12.5, fontweight="bold", y=1.04)
+fig.suptitle(f"Choosing the number of day types: {best_k} separates slightly better, "
+             f"{K_FINAL} is almost as good and stays stable", x=0.01, ha="left", fontsize=12.5, fontweight="bold", y=1.04)
 save(fig, "fig3_choose_k.png")
 
 print(f"Decision rule: highest silhouette is K={best_k} ({ksel.silhouette[best_k]:.3f}). "
@@ -488,7 +488,7 @@ annot["n_txn"] = prof.n_txn.map(lambda v: f"{v:.1f}")
 for f in ["share_Essential", "share_Social", "share_Irregular"]:
     annot[f] = prof[f].map(lambda v: f"{v:.0%}")
 
-fig, ax = plt.subplots(figsize=(8.6, 0.9 * K_FINAL + 1.8))
+fig, ax = plt.subplots(figsize=(7.6, 0.85 * K_FINAL + 1.8))
 im = ax.imshow(zmean.values, cmap="RdBu_r", vmin=-2.5, vmax=2.5, aspect="auto")
 ax.set_xticks(range(len(FEATURES)))
 ax.set_xticklabels(["Avg daily\nspend", "Transactions\nper day", "Essential\nshare", "Social\nshare", "Irregular\nshare"])
@@ -499,10 +499,10 @@ ax.xaxis.tick_top()
 for i in range(K_FINAL):
     for j in range(len(FEATURES)):
         v = zmean.values[i, j]
-        ax.text(j, i, annot.iloc[i, j], ha="center", va="center", fontsize=10,
+        ax.text(j, i, annot.iloc[i, j], ha="center", va="center", fontsize=12,
                 color="white" if abs(v) > 1.5 else "#222", fontweight="bold")
 cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
-cb.set_label("Std. deviations from overall mean")
+cb.set_label("below average  <->  above average")
 ax.set_title("What each day type looks like", loc="left", pad=34)
 save(fig, "fig5_cluster_profiles.png")
 
@@ -637,7 +637,7 @@ wd_share = pd.crosstab(active.cluster, active.weekday, normalize="index") * 100
 pi_share = active.groupby("cluster").post_income.mean() * 100
 base = active.post_income.mean() * 100
 
-fig, ax = plt.subplots(1, 2, figsize=(13, 0.62 * K_FINAL + 2.6), gridspec_kw={"width_ratios": [1.5, 1]})
+fig, ax = plt.subplots(1, 2, figsize=(11, 0.62 * K_FINAL + 2.6), gridspec_kw={"width_ratios": [1.5, 1]})
 im = ax[0].imshow(wd_share.values, cmap="Blues", vmin=0, vmax=max(40, wd_share.values.max()), aspect="auto")
 ax[0].set_xticks(range(7))
 ax[0].set_xticklabels(WEEKDAYS)
@@ -647,19 +647,19 @@ ax[0].grid(False)
 for i in range(K_FINAL):
     for j in range(7):
         v = wd_share.values[i, j]
-        ax[0].text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=9, color="white" if v > 28 else "#222")
-ax[0].set_title(f"(a) Weekday profile (% of each type's days)\npermutation p = {p_wd:.2f}", loc="left")
+        ax[0].text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=11, color="white" if v > 28 else "#222")
+ax[0].set_title(f"(a) % of each day type falling on each weekday\n{'no clear pattern' if p_wd > 0.05 else 'pattern found'} (p = {p_wd:.2f})", loc="left")
 ax[1].barh(range(K_FINAL), pi_share.values, color=[col[c] for c in prof.index])
 ax[1].axvline(base, color="#333", ls="--", lw=1)
-ax[1].text(base + 1, -0.62, f"all active days: {base:.0f}%", fontsize=8.5)
+ax[1].text(base + 1, -0.62, f"average of all days: {base:.0f}%", fontsize=10)
 ax[1].set_ylim(K_FINAL - 0.5, -0.9)
 for i, v in enumerate(pi_share.values):
-    ax[1].text(v + 1, i, f"{v:.0f}%", va="center", fontsize=9)
+    ax[1].text(v + 1, i, f"{v:.0f}%", va="center", fontsize=11)
 ax[1].set_yticks(range(K_FINAL))
 ax[1].set_yticklabels([f"C{c}" for c in prof.index])
 ax[1].set_xlim(0, 100)
-ax[1].set_xlabel(f"% of days in the {INCOME_WINDOW_DAYS}-day window after a >={LARGE_INCOME:.0f} BYN income")
-ax[1].set_title(f"(b) Timing after large income\npermutation p = {p_pi:.2f}", loc="left")
+ax[1].set_xlabel(f"% of the type's days (big income = at least {LARGE_INCOME:.0f} BYN)")
+ax[1].set_title(f"(b) % within {INCOME_WINDOW_DAYS} days after a big income\n{'no clear pattern' if p_pi > 0.05 else 'pattern found'} (p = {p_pi:.2f})", loc="left")
 verdict = "No clear evidence that day type depends on weekday or income timing" if min(p_wd, p_pi) > 0.05 \
     else "Some evidence that day type depends on weekday and/or income timing"
 fig.suptitle(verdict, x=0.01, ha="left", fontsize=13, fontweight="bold", y=1.04)
@@ -711,7 +711,7 @@ print("Mean silhouette:", round(sil.mean(), 3))
 print("Share of days with negative silhouette:", f"{(sil < 0).mean():.1%}")
 print(json.dumps({k: round(v, 3) for k, v in robust.items()}, indent=2))
 
-fig, ax = plt.subplots(1, 2, figsize=(13.5, 4.8), gridspec_kw={"width_ratios": [1.1, 1], "wspace": 0.7})
+fig, ax = plt.subplots(1, 2, figsize=(12, 4.6), gridspec_kw={"width_ratios": [1, 1], "wspace": 0.8})
 ypos = 0
 ticks, tick_lab = [], []
 for c in prof.index:
@@ -721,26 +721,32 @@ for c in prof.index:
     tick_lab.append(f"C{c}")
     ypos += len(s) + 8
 ax[0].axvline(sil.mean(), color="#333", ls="--", lw=1)
-ax[0].text(sil.mean() + 0.01, ypos * 0.02, f"mean = {sil.mean():.2f}", fontsize=9)
+ax[0].text(sil.mean() + 0.01, ypos * 0.02, f"average = {sil.mean():.2f}", fontsize=10)
 ax[0].set_yticks(ticks)
 ax[0].set_yticklabels(tick_lab)
-ax[0].set_xlabel("Silhouette value")
-ax[0].set_title("(a) Silhouette of every day, by cluster", loc="left")
+ax[0].set_xlabel("Silhouette (above 0 = day fits its group)")
+ax[0].set_title("(a) How well each day fits its group", loc="left")
 ax[0].grid(axis="y", visible=False)
+plain = {"80% bootstrap (mean ARI)": "Re-run on random 80% of days",
+         "Average linkage vs Ward": "Other merge rule (average)",
+         "Complete linkage vs Ward": "Other merge rule (complete)",
+         "Single linkage vs Ward (chaining expected)": "Single linkage (expected to differ)",
+         "Loans added back vs excluded": "Loans put back into the data",
+         "K-means (cross-check) vs Ward": "Other method (k-means)"}
 names_r = list(robust)
 vals_r = [robust[nm] for nm in names_r]
 bar_colors = ["#D55E00" if "chaining" in nm else "#6C8EAD" for nm in names_r]
 ax[1].barh(range(len(vals_r)), vals_r, color=bar_colors)
 for i, v in enumerate(vals_r):
-    ax[1].text(v + 0.015, i, f"{v:.2f}", va="center", fontsize=9.5, fontweight="bold")
+    ax[1].text(v + 0.015, i, f"{v:.2f}", va="center", fontsize=11, fontweight="bold")
 ax[1].set_yticks(range(len(vals_r)))
-ax[1].set_yticklabels(names_r)
+ax[1].set_yticklabels([plain[nm] for nm in names_r])
 ax[1].invert_yaxis()
 ax[1].set_xlim(0, 1.1)
-ax[1].set_xlabel("Adjusted Rand Index (1 = identical grouping)")
+ax[1].set_xlabel("Agreement with the main result (1 = identical)")
 ax[1].set_title("(b) Do other choices give the same groups?", loc="left")
-fig.suptitle("Validation: day types are moderately separated and stable under resampling and under most "
-             "alternative choices", x=0.01, ha="left", fontsize=12.5, fontweight="bold", y=1.04)
+fig.suptitle("Validation: most days fit their group, and the groups hold up when the data or "
+             "method is changed", x=0.01, ha="left", fontsize=12.5, fontweight="bold", y=1.04)
 save(fig, "fig9_validation.png")
 
 # %% [markdown]
